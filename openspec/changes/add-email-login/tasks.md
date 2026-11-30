@@ -56,8 +56,8 @@ Each group ends with a commit, as `CLAUDE.md` requires. Every new function gets 
 ## 8. Docs and config
 
 - [ ] 8.1 Add `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL` with comments to `.env.example`. Update `README.md` setup (local email falls back to logging the link in the console) and the code layout. Verify by following the README from a fresh `.env`: `npm run dev` starts, and a sign-in link is printed to the console.
-- [ ] 8.2 Update `spec.md`: remove "User accounts and login" from out of scope, describe optional email login, ownership and linked votes, and add the new tables and routes to the data model and API table. Verify the doc matches the routes in `src/app/api/`.
-- [ ] 8.3 Commit.
+- [x] 8.2 Update `spec.md`: remove "User accounts and login" from out of scope, describe optional email login, ownership and linked votes, and add the new tables and routes to the data model and API table. Verify the doc matches the routes in `src/app/api/`.
+- [x] 8.3 Commit.
 
 ## 9. Integration check
 
