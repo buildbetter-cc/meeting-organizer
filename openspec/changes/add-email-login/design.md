@@ -122,4 +122,7 @@ The server page calls `getCurrentUser()`. If the user has a linked vote in this 
 ## Open Questions
 
 - Which sending domain and `EMAIL_FROM` address to use in production (for example `BetterMeet <login@…>`). This is configuration only.
+> hello@buildbetter.com
+
 - For preview deployments, should `APP_URL` be the preview URL (from `VERCEL_URL`) or production? Links work either way, but they should point at the same deployment the person signed in from.
+> production
