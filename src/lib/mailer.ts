@@ -11,9 +11,40 @@ export function createResendMailer(apiKey: string, from: string, fetchFn: typeof
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({ from, to: [message.to], subject: message.subject, text: message.text, html: message.html }),
       });
-      if (!res.ok) throw new Error(`Resend rejected the email (HTTP ${res.status}).`);
+      if (!res.ok) {
+        const reason = await resendErrorReason(res);
+        throw new Error(`Resend rejected the email (HTTP ${res.status})${reason ? `: ${reason}` : "."}`);
+      }
     },
   };
+}
+
+const MAX_REASON_LENGTH = 300;
+
+/**
+ * Resend's explanation for a failed request, such as "The example.com domain is not verified".
+ * Uses the JSON `message` field when present, otherwise the raw body. Returns "" if there is none.
+ */
+export async function resendErrorReason(res: Response): Promise<string> {
+  let text: string;
+  try {
+    text = (await res.text()).trim();
+  } catch {
+    return "";
+  }
+  if (!text) return "";
+  let reason = text;
+  try {
+    const body = JSON.parse(text) as { message?: unknown } | null;
+    if (body && typeof body === "object") {
+      if (typeof body.message === "string" && body.message.trim()) reason = body.message.trim();
+      else if (Object.keys(body).length === 0) return "";
+    }
+  } catch {
+    // Not JSON: use the raw body.
+  }
+  reason = reason.replace(/\s+/g, " ");
+  return reason.length > MAX_REASON_LENGTH ? `${reason.slice(0, MAX_REASON_LENGTH)}…` : reason;
 }
 
 /** Prints emails to the server console. Used in local development when no Resend key is set. */
