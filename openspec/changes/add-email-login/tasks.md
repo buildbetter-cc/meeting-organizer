@@ -4,9 +4,9 @@ Each group ends with a commit, as `CLAUDE.md` requires. Every new function gets 
 
 ## 1. Database schema
 
-- [ ] 1.1 Add `User`, `LoginToken` and `Session` models to `prisma/schema.prisma`. Add nullable `ownerId` (with index) to `Poll` and nullable `userId` to `Vote`, with `@@unique([pollId, userId])` and `onDelete: SetNull` (design §2). Verify `npx prisma validate` passes.
-- [ ] 1.2 Generate the migration with `npx prisma migrate dev --name add_auth`. Verify the new folder under `prisma/migrations/` only creates tables and adds nullable columns, and `npx prisma generate` succeeds.
-- [ ] 1.3 Commit the schema and migration.
+- [x] 1.1 Add `User`, `LoginToken` and `Session` models to `prisma/schema.prisma`. Add nullable `ownerId` (with index) to `Poll` and nullable `userId` to `Vote`, with `@@unique([pollId, userId])` and `onDelete: SetNull` (design §2). Verify `npx prisma validate` passes.
+- [x] 1.2 Generate the migration with `npx prisma migrate dev --name add_auth`. Verify the new folder under `prisma/migrations/` only creates tables and adds nullable columns, and `npx prisma generate` succeeds.
+- [x] 1.3 Commit the schema and migration.
 
 ## 2. Token helpers and error codes
 
