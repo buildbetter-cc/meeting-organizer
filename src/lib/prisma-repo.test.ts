@@ -17,7 +17,7 @@ const pollRow = {
 
 function fakeDb() {
   const db = {
-    poll: { create: vi.fn(async () => ({ id: "p1" })), findUnique: vi.fn(), updateMany: vi.fn() },
+    poll: { create: vi.fn(async () => ({ id: "p1" })), findUnique: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
     vote: { create: vi.fn(async () => ({ id: "v1" })), findUnique: vi.fn(), update: vi.fn(() => "update-op") },
     voteChoice: { deleteMany: vi.fn(() => "delete-op") },
     $transaction: vi.fn(async () => []),
@@ -38,6 +38,7 @@ describe("row mapping", () => {
     expect(record.slots).toEqual([{ id: "s1", startAt: date, endAt: date }]);
     expect(record.votes[0].choices).toEqual([{ slotId: "s1", answer: "yes" }]);
     expect(record.location).toBe("Room");
+    expect(record.ownerId).toBeNull();
   });
 });
 
@@ -53,6 +54,28 @@ describe("createPrismaRepo", () => {
       expect.objectContaining({
         data: expect.objectContaining({ slots: { create: [{ startAt: date, endAt: date }] } }),
       }),
+    );
+  });
+
+  it("stores the owner, defaulting to none", async () => {
+    const { db, repo } = fakeDb();
+    const base = { title: "T", description: null, location: null, organizerName: "Ann", adminToken: "a", slots: [] };
+    await repo.insertPoll({ ...base, ownerId: "u1" });
+    await repo.insertPoll(base);
+    expect(db.poll.create).toHaveBeenNthCalledWith(1, expect.objectContaining({ data: expect.objectContaining({ ownerId: "u1" }) }));
+    expect(db.poll.create).toHaveBeenNthCalledWith(2, expect.objectContaining({ data: expect.objectContaining({ ownerId: null }) }));
+  });
+
+  it("lists an owner's polls newest first with vote counts", async () => {
+    const { db, repo } = fakeDb();
+    db.poll.findMany.mockResolvedValue([
+      { id: "p2", title: "B", status: "open", createdAt: date, adminToken: "a2", _count: { votes: 3 } },
+    ]);
+    expect(await repo.listPollsByOwner("u1")).toEqual([
+      { id: "p2", title: "B", status: "open", createdAt: date, adminToken: "a2", voteCount: 3 },
+    ]);
+    expect(db.poll.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { ownerId: "u1" }, orderBy: { createdAt: "desc" } }),
     );
   });
 

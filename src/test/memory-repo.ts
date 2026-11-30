@@ -31,6 +31,7 @@ export function createMemoryRepo(): PollRepository & { polls: Map<string, PollRe
         status: "open",
         finalSlotId: null,
         createdAt: now(),
+        ownerId: data.ownerId ?? null,
         slots: data.slots.map((s) => ({ id: nextId("slot"), startAt: s.startAt, endAt: s.endAt })),
         votes: [],
       });
@@ -39,6 +40,15 @@ export function createMemoryRepo(): PollRepository & { polls: Map<string, PollRe
     async findPollById(id) {
       const p = polls.get(id);
       return p ? clone(p) : null;
+    },
+    async listPollsByOwner(ownerId) {
+      return [...polls.values()]
+        .filter((p) => p.ownerId === ownerId)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .map((p) => ({
+          id: p.id, title: p.title, status: p.status, createdAt: p.createdAt, adminToken: p.adminToken,
+          voteCount: p.votes.length,
+        }));
     },
     async insertVote(pollId, data) {
       const id = nextId("vote");

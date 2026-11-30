@@ -39,11 +39,11 @@ Each group ends with a commit, as `CLAUDE.md` requires. Every new function gets 
 
 ## 6. Poll ownership and My polls
 
-- [ ] 6.1 Extend `PollRepository`, `prisma-repo.ts` and `memory-repo.ts` with `ownerId` on insert and `listPollsByOwner(userId)` (newest first, with vote counts). Verify repo tests, including that `toPublicPoll` output has no `ownerId`.
-- [ ] 6.2 Add `viewer` to `createPoll` and add `listOwnedPolls(userId)` in `poll-service.ts` (design §7). Verify `poll-service.test.ts` covers an owned versus an unowned poll and that the listing returns only that user's polls.
-- [ ] 6.3 Make `POST /api/polls` pass the session user, and add `GET /api/me/polls` (401 without a session). Verify `src/app/api/api.test.ts` covers creating a poll with and without a cookie, the listing, and 401.
-- [ ] 6.4 Build the `/my` page (redirect to `/login?next=/my` when signed out, an empty state, rows with status, date, vote count, participant link and admin link; `noindex`, `no-referrer`). Verify page tests for the redirect, the empty list and populated rows in order.
-- [ ] 6.5 Commit.
+- [x] 6.1 Extend `PollRepository`, `prisma-repo.ts` and `memory-repo.ts` with `ownerId` on insert and `listPollsByOwner(userId)` (newest first, with vote counts). Verify repo tests, including that `toPublicPoll` output has no `ownerId`.
+- [x] 6.2 Add `viewer` to `createPoll` and add `listOwnedPolls(userId)` in `poll-service.ts` (design §7). Verify `poll-service.test.ts` covers an owned versus an unowned poll and that the listing returns only that user's polls.
+- [x] 6.3 Make `POST /api/polls` pass the session user, and add `GET /api/me/polls` (401 without a session). Verify `src/app/api/api.test.ts` covers creating a poll with and without a cookie, the listing, and 401.
+- [x] 6.4 Build the `/my` page (redirect to `/login?next=/my` when signed out, an empty state, rows with status, date, vote count, participant link and admin link; `noindex`, `no-referrer`). Verify page tests for the redirect, the empty list and populated rows in order.
+- [x] 6.5 Commit.
 
 ## 7. Account-linked votes
 

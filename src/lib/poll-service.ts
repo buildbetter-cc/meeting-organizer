@@ -1,6 +1,6 @@
 import { ServiceError } from "./errors";
 import { generateToken, tokensMatch } from "./tokens";
-import type { PollRecord, PollRepository, PublicPoll } from "./types";
+import type { OwnedPoll, PollRecord, PollRepository, PublicPoll, Viewer } from "./types";
 import { validateCreatePoll, validateVote } from "./validation";
 
 export function toPublicPoll(poll: PollRecord): PublicPoll {
@@ -40,12 +40,19 @@ export function createPollService(repo: PollRepository, newToken: () => string =
   }
 
   return {
-    async createPoll(input: unknown): Promise<{ pollId: string; adminToken: string }> {
+    /** Creates a poll. When a viewer is signed in, the poll is owned by their account. */
+    async createPoll(input: unknown, viewer?: Viewer): Promise<{ pollId: string; adminToken: string }> {
       const result = validateCreatePoll(input);
       if (!result.ok) throw new ServiceError("validation", "Check the highlighted fields.", result.errors);
       const adminToken = newToken();
-      const { id } = await repo.insertPoll({ ...result.value, adminToken });
+      const { id } = await repo.insertPoll({ ...result.value, adminToken, ownerId: viewer?.userId ?? null });
       return { pollId: id, adminToken };
+    },
+
+    /** The polls an account owns, newest first, with their admin tokens. Only for that account. */
+    async listOwnedPolls(userId: string): Promise<OwnedPoll[]> {
+      const rows = await repo.listPollsByOwner(userId);
+      return rows.map((p) => ({ ...p, createdAt: p.createdAt.toISOString() }));
     },
 
     async getPublicPoll(id: string): Promise<PublicPoll> {

@@ -52,6 +52,15 @@ describe("poll service", () => {
       expect(stored.slots).toHaveLength(2);
     });
 
+    it("has no owner when created signed out", () => {
+      expect(repo.polls.get(pollId)!.ownerId).toBeNull();
+    });
+
+    it("is owned by the viewer when created signed in", async () => {
+      const { pollId: owned } = await service.createPoll(pollInput, { userId: "u1" });
+      expect(repo.polls.get(owned)!.ownerId).toBe("u1");
+    });
+
     it("rejects invalid input with field errors", async () => {
       await expect(service.createPoll({ ...pollInput, title: "" })).rejects.toMatchObject({
         code: "validation",
@@ -60,7 +69,38 @@ describe("poll service", () => {
     });
   });
 
+  describe("listOwnedPolls", () => {
+    it("lists only that account's polls, newest first, with vote counts", async () => {
+      const older = await service.createPoll({ ...pollInput, title: "Older" }, { userId: "u1" });
+      const newer = await service.createPoll({ ...pollInput, title: "Newer" }, { userId: "u1" });
+      await service.createPoll({ ...pollInput, title: "Other" }, { userId: "u2" });
+      const olderSlots = (await service.getPublicPoll(older.pollId)).slots.map((s) => s.id);
+      await service.castVote(older.pollId, {
+        participantName: "Bo",
+        choices: olderSlots.map((slotId) => ({ slotId, answer: "yes" })),
+      });
+
+      const list = await service.listOwnedPolls("u1");
+      expect(list.map((p) => p.title)).toEqual(["Newer", "Older"]);
+      expect(list[0]).toEqual({
+        id: newer.pollId, title: "Newer", status: "open", createdAt: expect.any(String),
+        adminToken: newer.adminToken, voteCount: 0,
+      });
+      expect(list[1].voteCount).toBe(1);
+      expect(new Date(list[0].createdAt).toISOString()).toBe(list[0].createdAt);
+    });
+
+    it("returns an empty list for an account with no polls", async () => {
+      expect(await service.listOwnedPolls("nobody")).toEqual([]);
+    });
+  });
+
   describe("getPublicPoll", () => {
+    it("never includes the owner", async () => {
+      const { pollId: owned } = await service.createPoll(pollInput, { userId: "u1" });
+      expect(await service.getPublicPoll(owned)).not.toHaveProperty("ownerId");
+    });
+
     it("hides the admin token and edit tokens, and sorts slots by start time", async () => {
       await service.castVote(pollId, voteFor("Bo", []));
       const poll = await service.getPublicPoll(pollId);
@@ -166,7 +206,7 @@ describe("toPublicPoll", () => {
   it("orders votes by creation time", () => {
     const base = {
       id: "p", title: "t", description: null, location: null, organizerName: "o", adminToken: "secret",
-      status: "open" as const, finalSlotId: null, createdAt: new Date(0), slots: [],
+      status: "open" as const, finalSlotId: null, createdAt: new Date(0), ownerId: "u1", slots: [],
     };
     const vote = (id: string, t: number) => ({
       id, pollId: "p", participantName: id, editToken: "e", createdAt: new Date(t), choices: [],

@@ -31,6 +31,8 @@ export interface PollRecord {
   status: PollStatusValue;
   finalSlotId: string | null;
   createdAt: Date;
+  /** The account that created the poll while signed in. Never exposed publicly. */
+  ownerId: string | null;
   slots: SlotRecord[];
   votes: VoteRecord[];
 }
@@ -55,7 +57,33 @@ export interface NewPollData {
   location: string | null;
   organizerName: string;
   adminToken: string;
+  ownerId?: string | null;
   slots: { startAt: Date; endAt: Date }[];
+}
+
+/** The signed-in person making a request. */
+export interface Viewer {
+  userId: string;
+}
+
+/** A row on the owner's "My polls" page, as stored. */
+export interface OwnedPollRow {
+  id: string;
+  title: string;
+  status: PollStatusValue;
+  createdAt: Date;
+  adminToken: string;
+  voteCount: number;
+}
+
+/** A row on the owner's "My polls" page, as sent to the owner. */
+export interface OwnedPoll {
+  id: string;
+  title: string;
+  status: PollStatusValue;
+  createdAt: string;
+  adminToken: string;
+  voteCount: number;
 }
 
 export interface NewVoteData {
@@ -68,6 +96,8 @@ export interface NewVoteData {
 export interface PollRepository {
   insertPoll(data: NewPollData): Promise<{ id: string }>;
   findPollById(id: string): Promise<PollRecord | null>;
+  /** Polls owned by an account, newest first. */
+  listPollsByOwner(ownerId: string): Promise<OwnedPollRow[]>;
   insertVote(pollId: string, data: NewVoteData): Promise<{ id: string }>;
   findVoteById(id: string): Promise<VoteRecord | null>;
   updateVote(id: string, data: { participantName: string; choices: Choice[] }): Promise<void>;

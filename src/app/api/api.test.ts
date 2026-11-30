@@ -1,20 +1,31 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createPollService, type PollService } from "@/lib/poll-service";
+import type { AuthService } from "@/lib/auth-service";
+import { createTestAuth } from "@/test/auth-helpers";
 import { createMemoryRepo } from "@/test/memory-repo";
 
-const holder = vi.hoisted(() => ({ service: undefined as unknown as PollService }));
-vi.mock("@/lib/service", () => ({ getPollService: () => holder.service }));
+const holder = vi.hoisted(() => ({
+  service: undefined as unknown as PollService,
+  auth: undefined as unknown as AuthService,
+}));
+vi.mock("@/lib/service", () => ({ getPollService: () => holder.service, getAuthService: () => holder.auth }));
 
 import { POST as createPoll } from "./polls/route";
 import { GET as getPoll } from "./polls/[id]/route";
 import { POST as castVote } from "./polls/[id]/votes/route";
 import { POST as finalize } from "./polls/[id]/finalize/route";
 import { PUT as updateVote } from "./votes/[voteId]/route";
+import { GET as myPolls } from "./me/polls/route";
 
-const json = (body: unknown, method = "POST") =>
-  new Request("http://localhost/api", { method, body: typeof body === "string" ? body : JSON.stringify(body) });
-const getReq = () => new Request("http://localhost/api");
+const json = (body: unknown, method = "POST", cookie?: string) =>
+  new Request("http://localhost/api", {
+    method,
+    body: typeof body === "string" ? body : JSON.stringify(body),
+    headers: cookie ? { cookie } : {},
+  });
+const getReq = (cookie?: string) => new Request("http://localhost/api", cookie ? { headers: { cookie } } : {});
+let signIn: ReturnType<typeof createTestAuth>["signIn"];
 const params = <T>(p: T) => ({ params: Promise.resolve(p) });
 
 const pollBody = {
@@ -30,8 +41,14 @@ async function newPoll() {
   return { pollId, adminToken, slotId: poll.slots[0].id as string };
 }
 
+let repo: ReturnType<typeof createMemoryRepo>;
+
 beforeEach(() => {
-  holder.service = createPollService(createMemoryRepo());
+  repo = createMemoryRepo();
+  holder.service = createPollService(repo);
+  const testAuth = createTestAuth();
+  holder.auth = testAuth.auth;
+  signIn = testAuth.signIn;
 });
 
 describe("POST /api/polls", () => {
@@ -104,5 +121,55 @@ describe("POST /api/polls/:id/finalize", () => {
   it("returns 403 for the wrong admin token", async () => {
     const { pollId, slotId } = await newPoll();
     expect((await finalize(json({ adminToken: "wrong", slotId }), params({ id: pollId }))).status).toBe(403);
+  });
+});
+
+describe("poll ownership", () => {
+  it("owns a poll created with a session, and not one created without", async () => {
+    const ann = await signIn("ann@example.com");
+    const owned = await (await createPoll(json(pollBody, "POST", ann.cookie))).json();
+    const anonymous = await (await createPoll(json(pollBody))).json();
+    expect(repo.polls.get(owned.pollId)!.ownerId).toBe(ann.userId);
+    expect(repo.polls.get(anonymous.pollId)!.ownerId).toBeNull();
+    expect(owned).toEqual({ pollId: expect.any(String), adminToken: expect.any(String) });
+  });
+
+  it("treats an unknown session as signed out", async () => {
+    const res = await createPoll(json(pollBody, "POST", "bm_session=bogus"));
+    expect(res.status).toBe(201);
+    expect(repo.polls.get((await res.json()).pollId)!.ownerId).toBeNull();
+  });
+
+  it("never exposes the owner in the public poll", async () => {
+    const ann = await signIn("ann@example.com");
+    const { pollId } = await (await createPoll(json(pollBody, "POST", ann.cookie))).json();
+    const body = await (await getPoll(getReq(), params({ id: pollId }))).json();
+    expect(body).not.toHaveProperty("ownerId");
+    expect(JSON.stringify(body)).not.toContain(ann.userId);
+  });
+});
+
+describe("GET /api/me/polls", () => {
+  it("lists only the signed-in person's polls, newest first", async () => {
+    const ann = await signIn("ann@example.com");
+    const bob = await signIn("bob@example.com");
+    const first = await (await createPoll(json({ ...pollBody, title: "Kickoff" }, "POST", ann.cookie))).json();
+    const second = await (await createPoll(json({ ...pollBody, title: "Retro" }, "POST", ann.cookie))).json();
+    await createPoll(json({ ...pollBody, title: "Bob's" }, "POST", bob.cookie));
+
+    const res = await myPolls(getReq(ann.cookie));
+    expect(res.status).toBe(200);
+    const { polls } = await res.json();
+    expect(polls.map((p: { title: string }) => p.title)).toEqual(["Retro", "Kickoff"]);
+    expect(polls[0]).toEqual({
+      id: second.pollId, title: "Retro", status: "open", createdAt: expect.any(String),
+      adminToken: second.adminToken, voteCount: 0,
+    });
+    expect(polls[1].adminToken).toBe(first.adminToken);
+  });
+
+  it("returns 401 without a valid session", async () => {
+    expect((await myPolls(getReq())).status).toBe(401);
+    expect((await myPolls(getReq("bm_session=bogus"))).status).toBe(401);
   });
 });

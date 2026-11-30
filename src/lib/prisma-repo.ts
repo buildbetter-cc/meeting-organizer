@@ -35,6 +35,7 @@ export function toPollRecord(p: PollRow): PollRecord {
     status: p.status,
     finalSlotId: p.finalSlotId,
     createdAt: p.createdAt,
+    ownerId: p.ownerId,
     slots: p.slots.map((s) => ({ id: s.id, startAt: s.startAt, endAt: s.endAt })),
     votes: p.votes.map(toVoteRecord),
   };
@@ -50,6 +51,7 @@ export function createPrismaRepo(db: PrismaClient): PollRepository {
           location: data.location,
           organizerName: data.organizerName,
           adminToken: data.adminToken,
+          ownerId: data.ownerId ?? null,
           slots: { create: data.slots.map((s) => ({ startAt: s.startAt, endAt: s.endAt })) },
         },
         select: { id: true },
@@ -59,6 +61,15 @@ export function createPrismaRepo(db: PrismaClient): PollRepository {
     async findPollById(id) {
       const row = await db.poll.findUnique({ where: { id }, include: pollInclude });
       return row ? toPollRecord(row) : null;
+    },
+
+    async listPollsByOwner(ownerId) {
+      const rows = await db.poll.findMany({
+        where: { ownerId },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, title: true, status: true, createdAt: true, adminToken: true, _count: { select: { votes: true } } },
+      });
+      return rows.map(({ _count, ...p }) => ({ ...p, voteCount: _count.votes }));
     },
 
     async insertVote(pollId, data) {
