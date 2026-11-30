@@ -55,14 +55,14 @@ Each group ends with a commit, as `CLAUDE.md` requires. Every new function gets 
 
 ## 8. Docs and config
 
-- [ ] 8.1 Add `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL` with comments to `.env.example`. Update `README.md` setup (local email falls back to logging the link in the console) and the code layout. Verify by following the README from a fresh `.env`: `npm run dev` starts, and a sign-in link is printed to the console.
+- [x] 8.1 Add `RESEND_API_KEY`, `EMAIL_FROM` and `APP_URL` with comments to `.env.example`. Update `README.md` setup (local email falls back to logging the link in the console) and the code layout. Verify by following the README from a fresh `.env`: `npm run dev` starts, and a sign-in link is printed to the console.
 - [x] 8.2 Update `spec.md`: remove "User accounts and login" from out of scope, describe optional email login, ownership and linked votes, and add the new tables and routes to the data model and API table. Verify the doc matches the routes in `src/app/api/`.
 - [x] 8.3 Commit.
 
 ## 9. Integration check
 
 - [x] 9.1 Run `npm test`, `npm run lint` and `npx tsc --noEmit`, and verify all pass.
-- [ ] 9.2 Manually verify end to end with `npm run dev` against a dev database: sign in from a poll page (returned to it), create a poll and see it in My polls, vote, then sign in from a second browser and edit the same vote, sign out, and confirm the anonymous create, vote, edit and finalize flow still works.
+- [x] 9.2 Manually verify end to end with `npm run dev` against a dev database: sign in from a poll page (returned to it), create a poll and see it in My polls, vote, then sign in from a second browser and edit the same vote, sign out, and confirm the anonymous create, vote, edit and finalize flow still works.
 
 ## Workflow follow-up
 
