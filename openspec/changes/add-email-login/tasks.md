@@ -17,12 +17,12 @@ Each group ends with a commit, as `CLAUDE.md` requires. Every new function gets 
 
 ## 3. Auth service and storage
 
-- [ ] 3.1 Define `AuthRepository`, `Mailer` and the user and session record types in `src/lib/types.ts` (or a new `src/lib/auth-types.ts`). Verify `npx tsc --noEmit` passes.
-- [ ] 3.2 Add an in-memory `AuthRepository` at `src/test/memory-auth-repo.ts` and a fake mailer that records sent messages.
-- [ ] 3.3 Implement `createAuthService(repo, mailer, { now, appUrl })` in `src/lib/auth-service.ts` with `requestLink`, `verifyLink`, `getUserBySessionToken` and `logout` (design §4). Verify `src/lib/auth-service.test.ts` covers every `user-auth` scenario at service level: sending a link, an invalid email, the same response for new and existing emails, case-insensitive emails, the 6th request in 15 minutes rejected, expiry at 15 minutes, single use, first sign-in creating a user, the session valid at 29 days and invalid at 31, and logout ending the session.
-- [ ] 3.4 Implement the Prisma `AuthRepository` in `src/lib/prisma-auth-repo.ts`, with token consumption as an atomic `updateMany` (design §4). Verify `src/lib/prisma-auth-repo.test.ts` checks the queries against a mocked client, following the style of `prisma-repo.test.ts`.
-- [ ] 3.5 Implement `ResendMailer` and `ConsoleMailer` in `src/lib/mailer.ts`, plus `getAuthService()` wiring in `src/lib/service.ts` that throws if `RESEND_API_KEY` is missing in production (design §6). Verify tests with a stubbed `fetch` check the Resend request body and headers, and that the fallback is chosen correctly.
-- [ ] 3.6 Commit.
+- [x] 3.1 Define `AuthRepository`, `Mailer` and the user and session record types in `src/lib/types.ts` (or a new `src/lib/auth-types.ts`). Verify `npx tsc --noEmit` passes.
+- [x] 3.2 Add an in-memory `AuthRepository` at `src/test/memory-auth-repo.ts` and a fake mailer that records sent messages.
+- [x] 3.3 Implement `createAuthService(repo, mailer, { now, appUrl })` in `src/lib/auth-service.ts` with `requestLink`, `verifyLink`, `getUserBySessionToken` and `logout` (design §4). Verify `src/lib/auth-service.test.ts` covers every `user-auth` scenario at service level: sending a link, an invalid email, the same response for new and existing emails, case-insensitive emails, the 6th request in 15 minutes rejected, expiry at 15 minutes, single use, first sign-in creating a user, the session valid at 29 days and invalid at 31, and logout ending the session.
+- [x] 3.4 Implement the Prisma `AuthRepository` in `src/lib/prisma-auth-repo.ts`, with token consumption as an atomic `updateMany` (design §4). Verify `src/lib/prisma-auth-repo.test.ts` checks the queries against a mocked client, following the style of `prisma-repo.test.ts`.
+- [x] 3.5 Implement `ResendMailer` and `ConsoleMailer` in `src/lib/mailer.ts`, plus `getAuthService()` wiring in `src/lib/service.ts` that throws if `RESEND_API_KEY` is missing in production (design §6). Verify tests with a stubbed `fetch` check the Resend request body and headers, and that the fallback is chosen correctly.
+- [x] 3.6 Commit.
 
 ## 4. Session plumbing and auth API routes
 
