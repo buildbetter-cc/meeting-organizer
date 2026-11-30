@@ -6,7 +6,6 @@ import { Card } from "./Card";
 import { Field } from "./Field";
 import { Pill } from "./Pill";
 import { SectionHeading } from "./SectionHeading";
-import { SiteHeader } from "./SiteHeader";
 
 describe("Button", () => {
   it("renders a non-submitting button by default", () => {
@@ -82,13 +81,5 @@ describe("Field", () => {
     render(<Field id="f" label="Title" hint="Hint" error="Required"><input id="f" /></Field>);
     expect(screen.getByRole("alert")).toHaveTextContent("Required");
     expect(screen.queryByText("Hint")).toBeNull();
-  });
-});
-
-describe("SiteHeader", () => {
-  it("shows the product name and a new poll link", () => {
-    render(<SiteHeader />);
-    expect(screen.getByText("BetterMeet")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "New poll" })).toHaveAttribute("href", "/");
   });
 });

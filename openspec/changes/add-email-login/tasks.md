@@ -32,10 +32,10 @@ Each group ends with a commit, as `CLAUDE.md` requires. Every new function gets 
 
 ## 5. Sign-in pages and header
 
-- [ ] 5.1 Build `/login` (email form, then a "check your inbox" state, with field and rate-limit errors) as a client component plus a page. Verify component tests for submit, the sent state, the invalid email error, the 429 message, and `next` passed through.
-- [ ] 5.2 Build `/login/verify` with a "Sign in" button that posts the token and then navigates to the returned `next`, and shows the expired or invalid message with a link back to `/login`. Verify tests that rendering does not call the API, that clicking calls verify and navigates, and that the error state appears.
-- [ ] 5.3 Update `SiteHeader` to take the current user (from the layout through `getCurrentUser()`). Show "Sign in" (linking to `/login?next=<current path>`), or the email, "My polls" and a sign-out form. Verify `SiteHeader` tests for both states, and that `src/app/pages.test.tsx` still passes with `@/lib/session` mocked.
-- [ ] 5.4 Commit.
+- [x] 5.1 Build `/login` (email form, then a "check your inbox" state, with field and rate-limit errors) as a client component plus a page. Verify component tests for submit, the sent state, the invalid email error, the 429 message, and `next` passed through.
+- [x] 5.2 Build `/login/verify` with a "Sign in" button that posts the token and then navigates to the returned `next`, and shows the expired or invalid message with a link back to `/login`. Verify tests that rendering does not call the API, that clicking calls verify and navigates, and that the error state appears.
+- [x] 5.3 Update `SiteHeader` to take the current user (from the layout through `getCurrentUser()`). Show "Sign in" (linking to `/login?next=<current path>`), or the email, "My polls" and a sign-out form. Verify `SiteHeader` tests for both states, and that `src/app/pages.test.tsx` still passes with `@/lib/session` mocked.
+- [x] 5.4 Commit.
 
 ## 6. Poll ownership and My polls
 

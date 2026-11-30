@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Noto_Sans_Thai, Space_Grotesk } from "next/font/google";
 import { SiteHeader } from "@/components/SiteHeader";
+import { getCurrentUser } from "@/lib/session";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -20,11 +21,12 @@ export const metadata: Metadata = {
   description: "Find a meeting time that works for everyone. Suggest times, share one link, see who can make it.",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const user = await getCurrentUser();
   return (
     <html lang="en">
       <body className={`${inter.variable} ${spaceGrotesk.variable} ${notoThai.variable}`}>
-        <SiteHeader />
+        <SiteHeader user={user ? { email: user.email } : null} />
         <main className="mx-auto w-full max-w-page px-6 py-16 md:px-8 md:py-24">{children}</main>
       </body>
     </html>
