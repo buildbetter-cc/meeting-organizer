@@ -26,9 +26,9 @@ Each group ends with a commit, as `CLAUDE.md` requires. Every new function gets 
 
 ## 4. Session plumbing and auth API routes
 
-- [ ] 4.1 Add `src/lib/session.ts` with `readSessionToken(req)`, `sessionCookie(token, expiresAt)`, `clearSessionCookie()` (design §5) and `getCurrentUser()` using `next/headers`. Verify tests for cookie parsing (missing, multiple cookies, malformed) and cookie attributes (`HttpOnly`, `SameSite=Lax`, `Max-Age`, `Secure` only in production).
-- [ ] 4.2 Add `POST /api/auth/request-link`, `POST /api/auth/verify` and `POST /api/auth/logout` under `src/app/api/auth/`. Verify `src/app/api/auth/auth-api.test.ts` covers 200, 400 and 429 for request-link; 200 with `Set-Cookie` and a safe `next`, and 400 for bad, expired or used tokens, for verify; and a 303 to `/` with a cleared cookie for logout.
-- [ ] 4.3 Commit.
+- [x] 4.1 Add `src/lib/session.ts` with `readSessionToken(req)`, `sessionCookie(token, expiresAt)`, `clearSessionCookie()` (design §5) and `getCurrentUser()` using `next/headers`. Verify tests for cookie parsing (missing, multiple cookies, malformed) and cookie attributes (`HttpOnly`, `SameSite=Lax`, `Max-Age`, `Secure` only in production).
+- [x] 4.2 Add `POST /api/auth/request-link`, `POST /api/auth/verify` and `POST /api/auth/logout` under `src/app/api/auth/`. Verify `src/app/api/auth/auth-api.test.ts` covers 200, 400 and 429 for request-link; 200 with `Set-Cookie` and a safe `next`, and 400 for bad, expired or used tokens, for verify; and a 303 to `/` with a cleared cookie for logout.
+- [x] 4.3 Commit.
 
 ## 5. Sign-in pages and header
 
