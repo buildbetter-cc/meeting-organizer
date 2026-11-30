@@ -38,6 +38,36 @@ describe("VoteForm", () => {
     expect(await screen.findByRole("status")).toHaveTextContent("Saved");
   });
 
+  it("keeps the values after saving a new vote and edits that vote next time", async () => {
+    const fetchMock = queueFetch(
+      { status: 201, body: { voteId: "v9", editToken: "t9" } },
+      { status: 200, body: { ok: true } },
+    );
+    // The poll prop is not refreshed yet: it does not contain the new vote.
+    render(<VoteForm poll={makePoll()} myVote={null} onSaved={vi.fn()} />);
+    await userEvent.type(screen.getByLabelText("Your name"), "Dee");
+    await userEvent.click(screen.getAllByRole("checkbox")[1]);
+    await userEvent.click(screen.getByRole("button", { name: "Save my availability" }));
+
+    expect(await screen.findByRole("heading", { name: "Edit your availability" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Your name")).toHaveValue("Dee");
+    expect(screen.getAllByRole("checkbox")[1]).toBeChecked();
+
+    await userEvent.click(screen.getByRole("button", { name: "Update my availability" }));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenLastCalledWith("/api/votes/v9", expect.objectContaining({ method: "PUT" }));
+    expect(sentBody(fetchMock, 1)).toMatchObject({ editToken: "t9", participantName: "Dee" });
+  });
+
+  it("creates a new vote when this browser's stored vote is not in the poll", async () => {
+    const fetchMock = queueFetch({ status: 201, body: { voteId: "v9", editToken: "t9" } });
+    render(<VoteForm poll={makePoll()} myVote={{ voteId: "gone", editToken: "t" }} onSaved={vi.fn()} />);
+    expect(screen.getByRole("heading", { name: "Add your availability" })).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText("Your name"), "Dee");
+    await userEvent.click(screen.getByRole("button", { name: "Save my availability" }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/polls/poll1/votes", expect.objectContaining({ method: "POST" }));
+  });
+
   it("requires a name before sending", async () => {
     const fetchMock = queueFetch();
     render(<VoteForm poll={makePoll()} myVote={null} onSaved={vi.fn()} />);
@@ -60,6 +90,14 @@ describe("VoteForm", () => {
     await userEvent.click(screen.getByRole("button", { name: "Update my availability" }));
     expect(fetchMock).toHaveBeenCalledWith("/api/votes/v1", expect.objectContaining({ method: "PUT" }));
     expect(sentBody(fetchMock)).toMatchObject({ editToken: "t1", choices: [{ slotId: "s1", answer: "no" }, { slotId: "s2", answer: "no" }] });
+  });
+
+  it("updates a vote found through the account without sending an edit token", async () => {
+    const fetchMock = queueFetch({ status: 200, body: { ok: true } });
+    render(<VoteForm poll={makePoll()} myVote={{ voteId: "v1" }} onSaved={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "Update my availability" }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/votes/v1", expect.objectContaining({ method: "PUT" }));
+    expect(sentBody(fetchMock)).not.toHaveProperty("editToken");
   });
 
   it("shows a server error such as a closed poll", async () => {

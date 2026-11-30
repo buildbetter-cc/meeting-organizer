@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSlotParts, localToIso } from "./format";
+import { formatDate, formatSlotParts, localToIso } from "./format";
 
 describe("formatSlotParts", () => {
   it("formats a same-day slot as a date line and a time range", () => {
@@ -28,5 +28,17 @@ describe("localToIso", () => {
     expect(localToIso("2026-12-01", "")).toBe("");
     expect(localToIso("01/12/2026", "10:00")).toBe("");
     expect(localToIso("2026-13-45", "10:00")).toBe("");
+  });
+});
+
+describe("formatDate", () => {
+  const lateUtc = "2026-11-30T22:30:00.000Z";
+
+  it("formats the date in the given time zone", () => {
+    expect(formatDate(lateUtc, { locale: "en-GB", timeZone: "UTC" })).toBe("30 Nov 2026");
+  });
+
+  it("moves to the next day in a zone ahead of UTC", () => {
+    expect(formatDate(lateUtc, { locale: "en-GB", timeZone: "Asia/Bangkok" })).toBe("1 Dec 2026");
   });
 });

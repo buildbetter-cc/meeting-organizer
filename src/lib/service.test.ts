@@ -11,3 +11,12 @@ describe("getPollService", () => {
     expect(getPollService()).toBe(service);
   });
 });
+
+describe("getAuthService", () => {
+  it("returns the same auth service instance every time", async () => {
+    const { getAuthService } = await import("./service");
+    const auth = getAuthService();
+    expect(typeof auth.requestLink).toBe("function");
+    expect(getAuthService()).toBe(auth);
+  });
+});

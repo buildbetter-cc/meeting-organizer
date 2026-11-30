@@ -1,3 +1,4 @@
+import { ALREADY_VOTED, ServiceError } from "@/lib/errors";
 import type { PollRecord, PollRepository, VoteRecord } from "@/lib/types";
 
 /** In-memory PollRepository for unit tests. */
@@ -31,6 +32,7 @@ export function createMemoryRepo(): PollRepository & { polls: Map<string, PollRe
         status: "open",
         finalSlotId: null,
         createdAt: now(),
+        ownerId: data.ownerId ?? null,
         slots: data.slots.map((s) => ({ id: nextId("slot"), startAt: s.startAt, endAt: s.endAt })),
         votes: [],
       });
@@ -40,10 +42,29 @@ export function createMemoryRepo(): PollRepository & { polls: Map<string, PollRe
       const p = polls.get(id);
       return p ? clone(p) : null;
     },
+    async listPollsByOwner(ownerId) {
+      return [...polls.values()]
+        .filter((p) => p.ownerId === ownerId)
+        .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+        .map((p) => ({
+          id: p.id, title: p.title, status: p.status, createdAt: p.createdAt, adminToken: p.adminToken,
+          voteCount: p.votes.length,
+        }));
+    },
     async insertVote(pollId, data) {
+      const poll = polls.get(pollId)!;
+      const userId = data.userId ?? null;
+      // Mirrors the database's unique (pollId, userId) index.
+      if (userId && poll.votes.some((v) => v.userId === userId)) {
+        throw new ServiceError("conflict", ALREADY_VOTED);
+      }
       const id = nextId("vote");
-      polls.get(pollId)!.votes.push({ id, pollId, createdAt: now(), ...clone(data) });
+      poll.votes.push({ id, pollId, createdAt: now(), ...clone(data), userId });
       return { id };
+    },
+    async findVoteByUser(pollId, userId) {
+      const v = polls.get(pollId)?.votes.find((x) => x.userId === userId);
+      return v ? clone(v) : null;
     },
     async findVoteById(id) {
       const v = findVote(id);

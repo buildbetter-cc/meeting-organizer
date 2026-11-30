@@ -21,6 +21,9 @@ describe("httpStatusFor", () => {
     ["forbidden", 403],
     ["not_found", 404],
     ["closed", 409],
+    ["unauthorized", 401],
+    ["conflict", 409],
+    ["rate_limited", 429],
   ] as const)("maps %s to %i", (code, status) => {
     expect(httpStatusFor(code)).toBe(status);
   });

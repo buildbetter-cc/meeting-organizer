@@ -7,6 +7,7 @@ export const LIMITS = {
   location: 200,
   name: 100,
   maxSlots: 50,
+  email: 254,
 } as const;
 
 export interface CreatePollValues {
@@ -139,4 +140,22 @@ export function validateVote(input: unknown, slotIds: readonly string[]): Result
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, value: { participantName: name.value!, choices } };
+}
+
+/** Lowercases and trims an email address so differently typed copies map to one account. */
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Validates and normalizes the email address on a sign-in request. */
+export function validateEmail(input: unknown): Result<string> {
+  const raw = isRecord(input) && typeof input.email === "string" ? input.email : "";
+  const email = normalizeEmail(raw);
+  if (!email) return { ok: false, errors: { email: "Enter your email address." } };
+  if (email.length > LIMITS.email || !EMAIL_PATTERN.test(email)) {
+    return { ok: false, errors: { email: "Enter a valid email address, like name@example.com." } };
+  }
+  return { ok: true, value: email };
 }

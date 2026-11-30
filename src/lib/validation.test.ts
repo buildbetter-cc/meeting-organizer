@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LIMITS, validateCreatePoll, validateVote } from "./validation";
+import { LIMITS, normalizeEmail, validateCreatePoll, validateEmail, validateVote } from "./validation";
 
 const slot = (start: string, end: string) => ({ startAt: start, endAt: end });
 const validPoll = {
@@ -129,5 +129,32 @@ describe("validateVote", () => {
   it("rejects an answer other than yes or no", () => {
     const r = validateVote({ ...validVote, choices: [{ slotId: "s1", answer: "maybe" }, validVote.choices[1]] }, slotIds);
     expect(!r.ok && r.errors.choices).toBe("Each answer must be yes or no.");
+  });
+});
+
+describe("normalizeEmail", () => {
+  it("lowercases and trims", () => {
+    expect(normalizeEmail("  Ann@Example.COM ")).toBe("ann@example.com");
+  });
+});
+
+describe("validateEmail", () => {
+  it("accepts and normalizes a valid address", () => {
+    expect(validateEmail({ email: " Ann@Example.com" })).toEqual({ ok: true, value: "ann@example.com" });
+  });
+
+  it("requires an email", () => {
+    expect(validateEmail({})).toEqual({ ok: false, errors: { email: "Enter your email address." } });
+    expect(validateEmail(null)).toEqual({ ok: false, errors: { email: "Enter your email address." } });
+  });
+
+  it.each(["not-an-email", "a@b", "a b@c.com", "@example.com"])("rejects %s", (email) => {
+    const result = validateEmail({ email });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors.email).toMatch(/valid email/);
+  });
+
+  it("rejects an address over 254 characters", () => {
+    expect(validateEmail({ email: `${"a".repeat(250)}@b.co` }).ok).toBe(false);
   });
 });

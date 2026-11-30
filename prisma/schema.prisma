@@ -28,10 +28,14 @@ model Poll {
   status        PollStatus @default(open)
   finalSlotId   String?    @unique
   createdAt     DateTime   @default(now())
+  ownerId       String?
 
-  slots     Slot[]  @relation("PollSlots")
+  slots     Slot[] @relation("PollSlots")
   votes     Vote[]
-  finalSlot Slot?   @relation("FinalSlot", fields: [finalSlotId], references: [id])
+  finalSlot Slot?  @relation("FinalSlot", fields: [finalSlotId], references: [id])
+  owner     User?  @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+
+  @@index([ownerId])
 }
 
 model Slot {
@@ -53,10 +57,13 @@ model Vote {
   participantName String
   editToken       String
   createdAt       DateTime @default(now())
+  userId          String?
 
   poll    Poll         @relation(fields: [pollId], references: [id], onDelete: Cascade)
   choices VoteChoice[]
+  user    User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
 
+  @@unique([pollId, userId])
   @@index([pollId])
 }
 
@@ -69,4 +76,40 @@ model VoteChoice {
   slot Slot @relation(fields: [slotId], references: [id], onDelete: Cascade)
 
   @@id([voteId, slotId])
+}
+
+/// An account. Email is stored lowercased and trimmed.
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+
+  sessions Session[]
+  polls    Poll[]
+  votes    Vote[]
+}
+
+/// A one-time sign-in link. Only the SHA-256 hash of the token is stored.
+model LoginToken {
+  id        String    @id @default(cuid())
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([email, createdAt])
+}
+
+/// A signed-in browser. Only the SHA-256 hash of the cookie token is stored.
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }

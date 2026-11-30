@@ -1,6 +1,7 @@
 export interface StoredVote {
   voteId: string;
-  editToken: string;
+  /** Missing for a vote recognised through the signed-in account; then edits are authorized by session. */
+  editToken?: string;
 }
 
 const key = (pollId: string) => `bettermeet:vote:${pollId}`;

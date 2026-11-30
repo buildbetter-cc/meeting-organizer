@@ -1,6 +1,6 @@
-import { ServiceError } from "./errors";
+import { ALREADY_VOTED, ServiceError } from "./errors";
 import { generateToken, tokensMatch } from "./tokens";
-import type { PollRecord, PollRepository, PublicPoll } from "./types";
+import type { OwnedPoll, PollRecord, PollRepository, PublicPoll, Viewer } from "./types";
 import { validateCreatePoll, validateVote } from "./validation";
 
 export function toPublicPoll(poll: PollRecord): PublicPoll {
@@ -40,12 +40,19 @@ export function createPollService(repo: PollRepository, newToken: () => string =
   }
 
   return {
-    async createPoll(input: unknown): Promise<{ pollId: string; adminToken: string }> {
+    /** Creates a poll. When a viewer is signed in, the poll is owned by their account. */
+    async createPoll(input: unknown, viewer?: Viewer): Promise<{ pollId: string; adminToken: string }> {
       const result = validateCreatePoll(input);
       if (!result.ok) throw new ServiceError("validation", "Check the highlighted fields.", result.errors);
       const adminToken = newToken();
-      const { id } = await repo.insertPoll({ ...result.value, adminToken });
+      const { id } = await repo.insertPoll({ ...result.value, adminToken, ownerId: viewer?.userId ?? null });
       return { pollId: id, adminToken };
+    },
+
+    /** The polls an account owns, newest first, with their admin tokens. Only for that account. */
+    async listOwnedPolls(userId: string): Promise<OwnedPoll[]> {
+      const rows = await repo.listPollsByOwner(userId);
+      return rows.map((p) => ({ ...p, createdAt: p.createdAt.toISOString() }));
     },
 
     async getPublicPoll(id: string): Promise<PublicPoll> {
@@ -58,21 +65,33 @@ export function createPollService(repo: PollRepository, newToken: () => string =
       return toPublicPoll(poll);
     },
 
-    async castVote(pollId: string, input: unknown): Promise<{ voteId: string; editToken: string }> {
+    /** Casts a vote. When a viewer is signed in, the vote is linked to their account (one per poll). */
+    async castVote(pollId: string, input: unknown, viewer?: Viewer): Promise<{ voteId: string; editToken: string }> {
       const poll = await loadPoll(pollId);
       assertOpen(poll);
       const result = validateVote(input, poll.slots.map((s) => s.id));
       if (!result.ok) throw new ServiceError("validation", "Check the highlighted fields.", result.errors);
+      if (viewer && (await repo.findVoteByUser(pollId, viewer.userId))) {
+        throw new ServiceError("conflict", ALREADY_VOTED);
+      }
       const editToken = newToken();
-      const { id } = await repo.insertVote(pollId, { ...result.value, editToken });
+      const { id } = await repo.insertVote(pollId, { ...result.value, editToken, userId: viewer?.userId ?? null });
       return { voteId: id, editToken };
     },
 
-    async updateVote(voteId: string, input: unknown): Promise<void> {
+    /** The id of the vote an account cast in a poll, or null. */
+    async getLinkedVoteId(pollId: string, userId: string): Promise<string | null> {
+      return (await repo.findVoteByUser(pollId, userId))?.id ?? null;
+    },
+
+    /** Edits a vote. Allowed with the vote's edit token, or for the signed-in account the vote is linked to. */
+    async updateVote(voteId: string, input: unknown, viewer?: Viewer): Promise<void> {
       const vote = await repo.findVoteById(voteId);
       if (!vote) throw new ServiceError("not_found", "Vote not found.");
       const editToken = (input as { editToken?: unknown } | null)?.editToken;
-      if (typeof editToken !== "string" || !tokensMatch(vote.editToken, editToken)) {
+      const hasToken = typeof editToken === "string" && tokensMatch(vote.editToken, editToken);
+      const isOwner = Boolean(viewer && vote.userId && vote.userId === viewer.userId);
+      if (!hasToken && !isOwner) {
         throw new ServiceError("forbidden", "You can only edit your own vote.");
       }
       const poll = await loadPoll(vote.pollId);
