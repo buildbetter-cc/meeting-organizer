@@ -61,7 +61,7 @@ Each group ends with a commit, as `CLAUDE.md` requires. Every new function gets 
 
 ## 9. Integration check
 
-- [ ] 9.1 Run `npm test`, `npm run lint` and `npx tsc --noEmit`, and verify all pass.
+- [x] 9.1 Run `npm test`, `npm run lint` and `npx tsc --noEmit`, and verify all pass.
 - [ ] 9.2 Manually verify end to end with `npm run dev` against a dev database: sign in from a poll page (returned to it), create a poll and see it in My polls, vote, then sign in from a second browser and edit the same vote, sign out, and confirm the anonymous create, vote, edit and finalize flow still works.
 
 ## Workflow follow-up
