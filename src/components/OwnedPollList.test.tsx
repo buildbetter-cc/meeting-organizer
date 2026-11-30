@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { formatDate } from "@/lib/format";
 import type { OwnedPoll } from "@/lib/types";
 import { OwnedPollList } from "./OwnedPollList";
 
@@ -17,7 +18,7 @@ describe("OwnedPollList", () => {
     const retro = within(items[0]);
     expect(retro.getByText("Open")).toBeInTheDocument();
     expect(retro.getByText(/3 votes/)).toBeInTheDocument();
-    expect(retro.getByText("30 Nov 2026")).toHaveAttribute("datetime", "2026-11-30T10:00:00.000Z");
+    expect(retro.getByText(formatDate("2026-11-30T10:00:00.000Z"))).toHaveAttribute("datetime", "2026-11-30T10:00:00.000Z");
     expect(retro.getByRole("link", { name: "Participant link" })).toHaveAttribute("href", "/p/p2");
     expect(retro.getByRole("link", { name: "Admin link" })).toHaveAttribute("href", "/p/p2/admin/a2");
 

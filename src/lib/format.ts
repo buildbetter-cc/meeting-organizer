@@ -27,3 +27,8 @@ export function localToIso(date: string, time: string): string {
   const d = new Date(`${date}T${time}`);
   return Number.isNaN(d.getTime()) ? "" : d.toISOString();
 }
+
+/** A calendar date such as "1 Dec 2026", in the given time zone (the runtime's zone by default). */
+export function formatDate(iso: string, { locale, timeZone }: FormatOptions = {}): string {
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric", timeZone }).format(new Date(iso));
+}
