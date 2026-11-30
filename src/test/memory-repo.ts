@@ -1,3 +1,4 @@
+import { ALREADY_VOTED, ServiceError } from "@/lib/errors";
 import type { PollRecord, PollRepository, VoteRecord } from "@/lib/types";
 
 /** In-memory PollRepository for unit tests. */
@@ -51,9 +52,19 @@ export function createMemoryRepo(): PollRepository & { polls: Map<string, PollRe
         }));
     },
     async insertVote(pollId, data) {
+      const poll = polls.get(pollId)!;
+      const userId = data.userId ?? null;
+      // Mirrors the database's unique (pollId, userId) index.
+      if (userId && poll.votes.some((v) => v.userId === userId)) {
+        throw new ServiceError("conflict", ALREADY_VOTED);
+      }
       const id = nextId("vote");
-      polls.get(pollId)!.votes.push({ id, pollId, createdAt: now(), ...clone(data) });
+      poll.votes.push({ id, pollId, createdAt: now(), ...clone(data), userId });
       return { id };
+    },
+    async findVoteByUser(pollId, userId) {
+      const v = polls.get(pollId)?.votes.find((x) => x.userId === userId);
+      return v ? clone(v) : null;
     },
     async findVoteById(id) {
       const v = findVote(id);

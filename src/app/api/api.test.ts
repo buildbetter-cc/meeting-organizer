@@ -173,3 +173,44 @@ describe("GET /api/me/polls", () => {
     expect((await myPolls(getReq("bm_session=bogus"))).status).toBe(401);
   });
 });
+
+describe("account-linked votes over the API", () => {
+  const ballot = (slotId: string, answer = "no") => ({ participantName: "Bob", choices: [{ slotId, answer }] });
+
+  it("links a signed-in vote and rejects a second one with 409", async () => {
+    const bob = await signIn("bob@example.com");
+    const { pollId, slotId } = await newPoll();
+    const first = await castVote(json(ballot(slotId), "POST", bob.cookie), params({ id: pollId }));
+    expect(first.status).toBe(201);
+    expect(await first.json()).toEqual({ voteId: expect.any(String), editToken: expect.any(String) });
+
+    const second = await castVote(json(ballot(slotId), "POST", bob.cookie), params({ id: pollId }));
+    expect(second.status).toBe(409);
+    expect((await second.json()).error).toMatch(/already voted/);
+  });
+
+  it("lets the signed-in voter edit by session, and refuses another account", async () => {
+    const bob = await signIn("bob@example.com");
+    const ann = await signIn("ann@example.com");
+    const { pollId, slotId } = await newPoll();
+    const { voteId, editToken } = await (await castVote(json(ballot(slotId), "POST", bob.cookie), params({ id: pollId }))).json();
+
+    const own = await updateVote(json(ballot(slotId, "yes"), "PUT", bob.cookie), params({ voteId }));
+    expect(own.status).toBe(200);
+
+    const other = await updateVote(json(ballot(slotId, "no"), "PUT", ann.cookie), params({ voteId }));
+    expect(other.status).toBe(403);
+
+    const signedOut = await updateVote(json({ ...ballot(slotId, "no"), editToken }, "PUT"), params({ voteId }));
+    expect(signedOut.status).toBe(200);
+  });
+
+  it("does not expose the voter's account in the public poll", async () => {
+    const bob = await signIn("bob@example.com");
+    const { pollId, slotId } = await newPoll();
+    await castVote(json(ballot(slotId), "POST", bob.cookie), params({ id: pollId }));
+    const body = await (await getPoll(getReq(), params({ id: pollId }))).json();
+    expect(body.votes[0]).toEqual({ id: expect.any(String), participantName: "Bob", choices: [{ slotId, answer: "no" }] });
+    expect(JSON.stringify(body)).not.toContain(bob.userId);
+  });
+});

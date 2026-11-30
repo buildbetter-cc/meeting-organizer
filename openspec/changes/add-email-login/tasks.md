@@ -47,11 +47,11 @@ Each group ends with a commit, as `CLAUDE.md` requires. Every new function gets 
 
 ## 7. Account-linked votes
 
-- [ ] 7.1 Extend the repos with `userId` on `insertVote` and `findVoteByUser(pollId, userId)`. In the Prisma repo, map a unique-constraint error (P2002) on `(pollId, userId)` to `ServiceError("conflict")`. Verify repo tests, including that public poll output has no `userId`.
-- [ ] 7.2 Add `viewer` to `castVote` (409 `conflict` when the account already voted) and `updateVote` (allow by edit token OR matching `userId`; closed polls still rejected) in `poll-service.ts`. Verify service tests for every `account-votes` scenario.
-- [ ] 7.3 Make `POST /api/polls/:id/votes` and `PUT /api/votes/:voteId` pass the session user. Verify API tests for a linked vote, a second vote returning 409, editing by session without a token, another account getting 403, and a signed-out edit with a token still working.
-- [ ] 7.4 Make `StoredVote.editToken` optional. The participant page loads the user's linked vote id and passes it to `PollView`, which prefers it over localStorage, and `VoteForm` omits `editToken` when it has none (design §8). Verify `PollView` and `VoteForm` tests for the "new device" scenario (form pre-filled and row marked as yours) and a PUT body without `editToken`, plus a `pages.test.tsx` case with a signed-in user.
-- [ ] 7.5 Commit.
+- [x] 7.1 Extend the repos with `userId` on `insertVote` and `findVoteByUser(pollId, userId)`. In the Prisma repo, map a unique-constraint error (P2002) on `(pollId, userId)` to `ServiceError("conflict")`. Verify repo tests, including that public poll output has no `userId`.
+- [x] 7.2 Add `viewer` to `castVote` (409 `conflict` when the account already voted) and `updateVote` (allow by edit token OR matching `userId`; closed polls still rejected) in `poll-service.ts`. Verify service tests for every `account-votes` scenario.
+- [x] 7.3 Make `POST /api/polls/:id/votes` and `PUT /api/votes/:voteId` pass the session user. Verify API tests for a linked vote, a second vote returning 409, editing by session without a token, another account getting 403, and a signed-out edit with a token still working.
+- [x] 7.4 Make `StoredVote.editToken` optional. The participant page loads the user's linked vote id and passes it to `PollView`, which prefers it over localStorage, and `VoteForm` omits `editToken` when it has none (design §8). Verify `PollView` and `VoteForm` tests for the "new device" scenario (form pre-filled and row marked as yours) and a PUT body without `editToken`, plus a `pages.test.tsx` case with a signed-in user.
+- [x] 7.5 Commit.
 
 ## 8. Docs and config
 

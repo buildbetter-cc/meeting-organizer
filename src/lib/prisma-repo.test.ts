@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 import type { PrismaClient } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { createPrismaRepo, toPollRecord, toVoteRecord } from "./prisma-repo";
 
 const date = new Date("2026-12-01T00:00:00Z");
@@ -18,7 +19,7 @@ const pollRow = {
 function fakeDb() {
   const db = {
     poll: { create: vi.fn(async () => ({ id: "p1" })), findUnique: vi.fn(), findMany: vi.fn(), updateMany: vi.fn() },
-    vote: { create: vi.fn(async () => ({ id: "v1" })), findUnique: vi.fn(), update: vi.fn(() => "update-op") },
+    vote: { create: vi.fn<(args: unknown) => Promise<{ id: string }>>(async () => ({ id: "v1" })), findUnique: vi.fn(), update: vi.fn(() => "update-op") },
     voteChoice: { deleteMany: vi.fn(() => "delete-op") },
     $transaction: vi.fn(async () => []),
   };
@@ -28,7 +29,7 @@ function fakeDb() {
 describe("row mapping", () => {
   it("maps a vote row to a vote record", () => {
     expect(toVoteRecord(voteRow)).toEqual({
-      id: "v1", pollId: "p1", participantName: "Bo", editToken: "e", createdAt: date,
+      id: "v1", pollId: "p1", participantName: "Bo", editToken: "e", createdAt: date, userId: null,
       choices: [{ slotId: "s1", answer: "yes" }],
     });
   });
@@ -94,6 +95,40 @@ describe("createPrismaRepo", () => {
         data: expect.objectContaining({ pollId: "p1", choices: { create: [{ slotId: "s1", answer: "no" }] } }),
       }),
     );
+  });
+
+  it("stores the voter's account, defaulting to none", async () => {
+    const { db, repo } = fakeDb();
+    await repo.insertVote("p1", { participantName: "Bo", editToken: "e", userId: "u1", choices: [] });
+    await repo.insertVote("p1", { participantName: "Cy", editToken: "e", choices: [] });
+    expect(db.vote.create).toHaveBeenNthCalledWith(1, expect.objectContaining({ data: expect.objectContaining({ userId: "u1" }) }));
+    expect(db.vote.create).toHaveBeenNthCalledWith(2, expect.objectContaining({ data: expect.objectContaining({ userId: null }) }));
+  });
+
+  it("turns a duplicate (pollId, userId) into a conflict error", async () => {
+    const { db, repo } = fakeDb();
+    db.vote.create.mockRejectedValueOnce(
+      new Prisma.PrismaClientKnownRequestError("Unique constraint failed", { code: "P2002", clientVersion: "6" }),
+    );
+    await expect(repo.insertVote("p1", { participantName: "Bo", editToken: "e", userId: "u1", choices: [] }))
+      .rejects.toMatchObject({ name: "ServiceError", code: "conflict" });
+  });
+
+  it("rethrows other database errors", async () => {
+    const { db, repo } = fakeDb();
+    db.vote.create.mockRejectedValueOnce(new Error("db down"));
+    await expect(repo.insertVote("p1", { participantName: "Bo", editToken: "e", choices: [] })).rejects.toThrow("db down");
+  });
+
+  it("finds an account's vote in a poll by the unique key", async () => {
+    const { db, repo } = fakeDb();
+    db.vote.findUnique.mockResolvedValueOnce({ ...voteRow, userId: "u1" }).mockResolvedValueOnce(null);
+    expect((await repo.findVoteByUser("p1", "u1"))?.userId).toBe("u1");
+    expect(db.vote.findUnique).toHaveBeenCalledWith({
+      where: { pollId_userId: { pollId: "p1", userId: "u1" } },
+      include: { choices: true },
+    });
+    expect(await repo.findVoteByUser("p1", "u2")).toBeNull();
   });
 
   it("finds a vote, or returns null", async () => {

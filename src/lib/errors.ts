@@ -7,6 +7,9 @@ export type ServiceErrorCode =
   | "conflict"
   | "rate_limited";
 
+/** Shown when a signed-in person votes twice in the same poll. */
+export const ALREADY_VOTED = "You've already voted in this poll. Edit your vote instead.";
+
 export type FieldErrors = Record<string, string>;
 
 export class ServiceError extends Error {

@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ServiceError } from "@/lib/errors";
 import { makePoll } from "@/test/fixtures";
 
-const service = vi.hoisted(() => ({ getPublicPoll: vi.fn(), getAdminPoll: vi.fn() }));
+const service = vi.hoisted(() => ({ getPublicPoll: vi.fn(), getAdminPoll: vi.fn(), getLinkedVoteId: vi.fn() }));
+const session = vi.hoisted(() => ({ getCurrentUser: vi.fn() }));
 vi.mock("@/lib/service", () => ({ getPollService: () => service }));
+vi.mock("@/lib/session", () => session);
 vi.mock("next/navigation", async () => {
   const { router } = await import("@/test/next-mocks");
   return {
@@ -22,7 +24,10 @@ import AdminPage from "./p/[id]/admin/[token]/page";
 
 const params = <T,>(p: T) => Promise.resolve(p);
 
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  session.getCurrentUser.mockResolvedValue(null);
+});
 
 describe("home page", () => {
   it("shows the create poll form", () => {
@@ -39,6 +44,22 @@ describe("poll page", () => {
     expect(service.getPublicPoll).toHaveBeenCalledWith("poll1");
     expect(screen.getByRole("heading", { level: 1, name: "Sprint planning" })).toBeInTheDocument();
     expect(screen.getByText("Meeting poll")).toBeInTheDocument();
+  });
+
+  it("loads the signed-in person's linked vote", async () => {
+    service.getPublicPoll.mockResolvedValue(makePoll());
+    session.getCurrentUser.mockResolvedValue({ id: "u1", email: "bo@example.com", createdAt: new Date() });
+    service.getLinkedVoteId.mockResolvedValue("v1");
+    render(await PollPage({ params: params({ id: "poll1" }) }));
+    expect(service.getLinkedVoteId).toHaveBeenCalledWith("poll1", "u1");
+    expect(screen.getByRole("heading", { name: "Edit your availability" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Your name")).toHaveValue("Bo");
+  });
+
+  it("does not look up a linked vote when signed out", async () => {
+    service.getPublicPoll.mockResolvedValue(makePoll());
+    render(await PollPage({ params: params({ id: "poll1" }) }));
+    expect(service.getLinkedVoteId).not.toHaveBeenCalled();
   });
 
   it("shows the closed state", async () => {

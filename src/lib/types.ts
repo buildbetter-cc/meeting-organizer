@@ -18,6 +18,8 @@ export interface VoteRecord {
   participantName: string;
   editToken: string;
   createdAt: Date;
+  /** The account that cast the vote while signed in. Never exposed publicly. */
+  userId: string | null;
   choices: Choice[];
 }
 
@@ -89,6 +91,7 @@ export interface OwnedPoll {
 export interface NewVoteData {
   participantName: string;
   editToken: string;
+  userId?: string | null;
   choices: Choice[];
 }
 
@@ -98,8 +101,11 @@ export interface PollRepository {
   findPollById(id: string): Promise<PollRecord | null>;
   /** Polls owned by an account, newest first. */
   listPollsByOwner(ownerId: string): Promise<OwnedPollRow[]>;
+  /** Inserts a vote. Throws ServiceError("conflict") if the account already has a vote in the poll. */
   insertVote(pollId: string, data: NewVoteData): Promise<{ id: string }>;
   findVoteById(id: string): Promise<VoteRecord | null>;
+  /** The vote an account cast in a poll, if any. */
+  findVoteByUser(pollId: string, userId: string): Promise<VoteRecord | null>;
   updateVote(id: string, data: { participantName: string; choices: Choice[] }): Promise<void>;
   closePoll(pollId: string, finalSlotId: string): Promise<void>;
 }

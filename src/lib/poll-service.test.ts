@@ -147,6 +147,71 @@ describe("poll service", () => {
     });
   });
 
+  describe("account-linked votes", () => {
+    const bob = { userId: "bob" };
+
+    it("links a signed-in vote to the account and still returns an edit token", async () => {
+      const { voteId, editToken } = await service.castVote(pollId, voteFor("Bob", []), bob);
+      expect(editToken).toMatch(/^token-/);
+      expect(repo.polls.get(pollId)!.votes.find((v) => v.id === voteId)!.userId).toBe("bob");
+      expect(await service.getLinkedVoteId(pollId, "bob")).toBe(voteId);
+    });
+
+    it("leaves a signed-out vote unlinked", async () => {
+      const { voteId } = await service.castVote(pollId, voteFor("Bo", []));
+      expect(repo.polls.get(pollId)!.votes.find((v) => v.id === voteId)!.userId).toBeNull();
+      expect(await service.getLinkedVoteId(pollId, "bob")).toBeNull();
+    });
+
+    it("rejects a second vote from the same account in the same poll", async () => {
+      await service.castVote(pollId, voteFor("Bob", []), bob);
+      await expectCode(service.castVote(pollId, voteFor("Bob again", []), bob), "conflict");
+      expect(repo.polls.get(pollId)!.votes).toHaveLength(1);
+    });
+
+    it("allows the same account to vote in another poll", async () => {
+      await service.castVote(pollId, voteFor("Bob", []), bob);
+      const other = await service.createPoll(pollInput);
+      const otherSlots = (await service.getPublicPoll(other.pollId)).slots.map((s) => s.id);
+      await expect(
+        service.castVote(other.pollId, { participantName: "Bob", choices: otherSlots.map((slotId) => ({ slotId, answer: "no" })) }, bob),
+      ).resolves.toMatchObject({ voteId: expect.any(String) });
+    });
+
+    it("lets the linked account edit without an edit token", async () => {
+      const { voteId } = await service.castVote(pollId, voteFor("Bob", []), bob);
+      await service.updateVote(voteId, voteFor("Bob", slotIds), bob);
+      expect(repo.polls.get(pollId)!.votes[0].choices.every((c) => c.answer === "yes")).toBe(true);
+    });
+
+    it("rejects another account without an edit token", async () => {
+      const { voteId } = await service.castVote(pollId, voteFor("Bob", []), bob);
+      await expectCode(service.updateVote(voteId, voteFor("Bob", slotIds), { userId: "ann" }), "forbidden");
+    });
+
+    it("rejects a session edit of an unlinked vote", async () => {
+      const { voteId } = await service.castVote(pollId, voteFor("Bo", []));
+      await expectCode(service.updateVote(voteId, voteFor("Bo", slotIds), bob), "forbidden");
+    });
+
+    it("still accepts the edit token for a linked vote when signed out", async () => {
+      const { voteId, editToken } = await service.castVote(pollId, voteFor("Bob", []), bob);
+      await expect(service.updateVote(voteId, { ...voteFor("Bob", slotIds), editToken })).resolves.toBeUndefined();
+    });
+
+    it("rejects a session edit once the poll is closed", async () => {
+      const { voteId } = await service.castVote(pollId, voteFor("Bob", []), bob);
+      await service.finalizePoll(pollId, { adminToken, slotId: slotIds[0] });
+      await expectCode(service.updateVote(voteId, voteFor("Bob", slotIds), bob), "closed");
+    });
+
+    it("never exposes the linked account publicly", async () => {
+      await service.castVote(pollId, voteFor("Bob", []), bob);
+      const pub = await service.getPublicPoll(pollId);
+      expect(pub.votes[0]).toEqual({ id: expect.any(String), participantName: "Bob", choices: expect.any(Array) });
+    });
+  });
+
   describe("updateVote", () => {
     it("updates the name and answers with the right edit token", async () => {
       const { voteId, editToken } = await service.castVote(pollId, voteFor("Bo", []));
@@ -209,9 +274,11 @@ describe("toPublicPoll", () => {
       status: "open" as const, finalSlotId: null, createdAt: new Date(0), ownerId: "u1", slots: [],
     };
     const vote = (id: string, t: number) => ({
-      id, pollId: "p", participantName: id, editToken: "e", createdAt: new Date(t), choices: [],
+      id, pollId: "p", participantName: id, editToken: "e", createdAt: new Date(t), userId: "secret-user", choices: [],
     });
     const poll = toPublicPoll({ ...base, votes: [vote("late", 2000), vote("early", 1000)] });
     expect(poll.votes.map((v) => v.id)).toEqual(["early", "late"]);
+    expect(JSON.stringify(poll)).not.toContain("secret-user");
+    expect(JSON.stringify(poll)).not.toContain("u1");
   });
 });

@@ -17,7 +17,7 @@ type Props = {
   onSaved: (vote: StoredVote) => void;
 };
 
-/** Name plus one "available" checkbox per slot. Creates a vote, or edits this browser's earlier vote. */
+/** Name plus one "available" checkbox per slot. Creates a vote, or edits this browser's or this account's earlier vote. */
 export function VoteForm({ poll, myVote, onSaved }: Props) {
   const router = useRouter();
   const existing = myVote ? poll.votes.find((v) => v.id === myVote.voteId) : undefined;
@@ -56,7 +56,9 @@ export function VoteForm({ poll, myVote, onSaved }: Props) {
     setSubmitting(true);
     try {
       if (existing && myVote) {
-        await sendJson(`/api/votes/${myVote.voteId}`, "PUT", { ...body, editToken: myVote.editToken });
+        // Without an edit token (a vote found through the signed-in account), the server checks the session.
+        const auth = myVote.editToken ? { editToken: myVote.editToken } : {};
+        await sendJson(`/api/votes/${myVote.voteId}`, "PUT", { ...body, ...auth });
         onSaved(myVote);
       } else {
         const vote = await sendJson<StoredVote>(`/api/polls/${poll.id}/votes`, "POST", body);

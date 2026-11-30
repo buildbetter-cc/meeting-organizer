@@ -62,6 +62,14 @@ describe("VoteForm", () => {
     expect(sentBody(fetchMock)).toMatchObject({ editToken: "t1", choices: [{ slotId: "s1", answer: "no" }, { slotId: "s2", answer: "no" }] });
   });
 
+  it("updates a vote found through the account without sending an edit token", async () => {
+    const fetchMock = queueFetch({ status: 200, body: { ok: true } });
+    render(<VoteForm poll={makePoll()} myVote={{ voteId: "v1" }} onSaved={vi.fn()} />);
+    await userEvent.click(screen.getByRole("button", { name: "Update my availability" }));
+    expect(fetchMock).toHaveBeenCalledWith("/api/votes/v1", expect.objectContaining({ method: "PUT" }));
+    expect(sentBody(fetchMock)).not.toHaveProperty("editToken");
+  });
+
   it("shows a server error such as a closed poll", async () => {
     queueFetch({ status: 409, body: { error: "This poll is closed.", fields: {} } });
     render(<VoteForm poll={makePoll()} myVote={null} onSaved={vi.fn()} />);

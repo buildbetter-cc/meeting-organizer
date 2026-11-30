@@ -7,12 +7,15 @@ import { loadMyVote, type StoredVote } from "@/lib/vote-storage";
 import { ResultsGrid } from "./ResultsGrid";
 import { VoteForm } from "./VoteForm";
 
-/** The participant page body: results grid plus the vote form while the poll is open. */
-export function PollView({ poll }: { poll: PublicPoll }) {
+/**
+ * The participant page body: results grid plus the vote form while the poll is open.
+ * `linkedVoteId` is the signed-in person's vote in this poll, which wins over this browser's stored vote.
+ */
+export function PollView({ poll, linkedVoteId = null }: { poll: PublicPoll; linkedVoteId?: string | null }) {
   const isClient = useIsClient();
-  // undefined = not saved in this session yet; fall back to what this browser stored earlier.
+  // undefined = not saved in this session yet; fall back to the linked vote, then what this browser stored earlier.
   const [savedVote, setSavedVote] = useState<StoredVote | undefined>(undefined);
-  const myVote = savedVote ?? (isClient ? loadMyVote(poll.id) : null);
+  const myVote = savedVote ?? (linkedVoteId ? { voteId: linkedVoteId } : isClient ? loadMyVote(poll.id) : null);
 
   return (
     <div className="flex flex-col gap-12">
