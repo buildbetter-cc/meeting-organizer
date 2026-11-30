@@ -7,13 +7,13 @@ const message = { to: "ann@example.com", subject: "Sign in", text: "Link: https:
 describe("createResendMailer", () => {
   it("posts the message to Resend with the API key", async () => {
     const fetchFn = vi.fn(async () => new Response("{}", { status: 200 }));
-    await createResendMailer("re_key", "BetterMeet <hello@buildbetter.com>", fetchFn).send(message);
+    await createResendMailer("re_key", "BetterMeet <hello@buildbetter.cc>", fetchFn).send(message);
     const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe("https://api.resend.com/emails");
     expect(init.method).toBe("POST");
     expect(init.headers).toEqual({ Authorization: "Bearer re_key", "Content-Type": "application/json" });
     expect(JSON.parse(String(init.body))).toEqual({
-      from: "BetterMeet <hello@buildbetter.com>",
+      from: "BetterMeet <hello@buildbetter.cc>",
       to: ["ann@example.com"],
       subject: "Sign in",
       text: "Link: https://x/y",

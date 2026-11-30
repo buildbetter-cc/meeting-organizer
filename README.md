@@ -35,7 +35,7 @@ Set these in Vercel for Production and Preview, in addition to `DATABASE_URL` an
 | Variable | Value |
 |---|---|
 | `RESEND_API_KEY` | API key from [Resend](https://resend.com). Required in production. |
-| `EMAIL_FROM` | `BetterMeet <hello@buildbetter.com>` (the domain must be verified in Resend) |
+| `EMAIL_FROM` | `BetterMeet <hello@buildbetter.cc>` (the domain must be verified in Resend) |
 | `APP_URL` | The production URL. Used for links in sign-in emails, including from preview deployments. |
 
 ## Scripts
