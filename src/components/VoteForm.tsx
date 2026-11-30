@@ -17,10 +17,16 @@ type Props = {
   onSaved: (vote: StoredVote) => void;
 };
 
-/** Name plus one "available" checkbox per slot. Creates a vote, or edits this browser's or this account's earlier vote. */
+/**
+ * Name plus one "available" checkbox per slot. Creates a vote, or edits this browser's or this account's earlier vote.
+ * The form keeps its values after saving, and edits the vote it just created on the next save.
+ */
 export function VoteForm({ poll, myVote, onSaved }: Props) {
   const router = useRouter();
   const existing = myVote ? poll.votes.find((v) => v.id === myVote.voteId) : undefined;
+  // The vote this form edits: the earlier vote if the poll has it, then the one it creates.
+  // Tracked here because the refreshed poll arrives after the save completes.
+  const [editing, setEditing] = useState<StoredVote | null>(existing && myVote ? myVote : null);
   const [name, setName] = useState(existing?.participantName ?? "");
   const [available, setAvailable] = useState<Set<string>>(
     () => new Set(existing?.choices.filter((c) => c.answer === "yes").map((c) => c.slotId)),
@@ -55,14 +61,15 @@ export function VoteForm({ poll, myVote, onSaved }: Props) {
     };
     setSubmitting(true);
     try {
-      if (existing && myVote) {
+      if (editing) {
         // Without an edit token (a vote found through the signed-in account), the server checks the session.
-        const auth = myVote.editToken ? { editToken: myVote.editToken } : {};
-        await sendJson(`/api/votes/${myVote.voteId}`, "PUT", { ...body, ...auth });
-        onSaved(myVote);
+        const auth = editing.editToken ? { editToken: editing.editToken } : {};
+        await sendJson(`/api/votes/${editing.voteId}`, "PUT", { ...body, ...auth });
+        onSaved(editing);
       } else {
         const vote = await sendJson<StoredVote>(`/api/polls/${poll.id}/votes`, "POST", body);
         saveMyVote(poll.id, vote);
+        setEditing(vote);
         onSaved(vote);
       }
       setSaved(true);
@@ -80,7 +87,7 @@ export function VoteForm({ poll, myVote, onSaved }: Props) {
   }
 
   return (
-    <Card title={existing ? "Edit your availability" : "Add your availability"}>
+    <Card title={editing ? "Edit your availability" : "Add your availability"}>
       <form onSubmit={submit} noValidate className="flex flex-col gap-6">
         <Field id="participantName" label="Your name" error={errors.participantName}>
           <input
@@ -128,7 +135,7 @@ export function VoteForm({ poll, myVote, onSaved }: Props) {
 
         <div className="flex flex-wrap items-center gap-4">
           <Button type="submit" disabled={submitting}>
-            {submitting ? "Saving…" : existing ? "Update my availability" : "Save my availability"}
+            {submitting ? "Saving…" : editing ? "Update my availability" : "Save my availability"}
           </Button>
           {saved && (
             <p role="status" className="m-0 text-body-sm text-ink-muted">

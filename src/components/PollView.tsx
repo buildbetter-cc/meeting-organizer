@@ -26,7 +26,8 @@ export function PollView({ poll, linkedVoteId = null }: { poll: PublicPoll; link
         <ResultsGrid poll={poll} myVoteId={myVote?.voteId} />
       </section>
       {poll.status === "open" && isClient && (
-        <VoteForm key={myVote?.voteId ?? "new"} poll={poll} myVote={myVote} onSaved={setSavedVote} />
+        // No key from the saved vote: remounting after a save would reset the form before the refreshed poll arrives.
+        <VoteForm poll={poll} myVote={myVote} onSaved={setSavedVote} />
       )}
     </div>
   );
