@@ -10,10 +10,10 @@ Each group ends with a commit, as `CLAUDE.md` requires. Every new function gets 
 
 ## 2. Token helpers and error codes
 
-- [ ] 2.1 Add `hashToken()` to `src/lib/tokens.ts`. Verify `src/lib/tokens.test.ts` covers deterministic output, different inputs giving different hashes, and hex format.
-- [ ] 2.2 Add `unauthorized` (401), `conflict` (409) and `rate_limited` (429) to `ServiceErrorCode` in `src/lib/errors.ts`. Verify `src/lib/errors.test.ts` asserts each status.
-- [ ] 2.3 Add `normalizeEmail()` and `validateEmail()` to `src/lib/validation.ts`, and `safeNextPath()` in a new `src/lib/auth-paths.ts`. Verify with tests for case and whitespace, invalid emails, and `//evil`, `/\evil`, `https://…`, empty and valid `/p/abc` paths.
-- [ ] 2.4 Commit.
+- [x] 2.1 Add `hashToken()` to `src/lib/tokens.ts`. Verify `src/lib/tokens.test.ts` covers deterministic output, different inputs giving different hashes, and hex format.
+- [x] 2.2 Add `unauthorized` (401), `conflict` (409) and `rate_limited` (429) to `ServiceErrorCode` in `src/lib/errors.ts`. Verify `src/lib/errors.test.ts` asserts each status.
+- [x] 2.3 Add `normalizeEmail()` and `validateEmail()` to `src/lib/validation.ts`, and `safeNextPath()` in a new `src/lib/auth-paths.ts`. Verify with tests for case and whitespace, invalid emails, and `//evil`, `/\evil`, `https://…`, empty and valid `/p/abc` paths.
+- [x] 2.4 Commit.
 
 ## 3. Auth service and storage
 

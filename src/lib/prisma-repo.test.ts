@@ -5,12 +5,12 @@ import { createPrismaRepo, toPollRecord, toVoteRecord } from "./prisma-repo";
 
 const date = new Date("2026-12-01T00:00:00Z");
 const voteRow = {
-  id: "v1", pollId: "p1", participantName: "Bo", editToken: "e", createdAt: date,
+  id: "v1", pollId: "p1", participantName: "Bo", editToken: "e", createdAt: date, userId: null,
   choices: [{ voteId: "v1", slotId: "s1", answer: "yes" as const }],
 };
 const pollRow = {
   id: "p1", title: "T", description: null, location: "Room", organizerName: "Ann", adminToken: "a",
-  status: "open" as const, finalSlotId: null, createdAt: date,
+  status: "open" as const, finalSlotId: null, createdAt: date, ownerId: null,
   slots: [{ id: "s1", pollId: "p1", startAt: date, endAt: date }],
   votes: [voteRow],
 };
